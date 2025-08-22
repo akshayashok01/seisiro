@@ -1,0 +1,329 @@
+# GitLab CI/CD Pipeline for React Clean Architecture App
+
+stages:
+  - prepare
+  - quality
+  - security
+  - build
+  - test
+  - package
+  - deploy
+
+variables:
+  NODE_VERSION: "18"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  REGISTRY: $CI_REGISTRY
+  IMAGE_NAME: $CI_REGISTRY_IMAGE
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+  GIT_DEPTH: "0"
+
+# Cache configuration
+.cache_template: &cache_template
+  cache:
+    key: 
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: pull
+
+.cache_push_template: &cache_push_template
+  cache:
+    key: 
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: push
+
+# Base job template
+.node_template: &node_template
+  image: node:${NODE_VERSION}-alpine
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit
+
+# Prepare stage
+install_dependencies:
+  stage: prepare
+  <<: *node_template
+  <<: *cache_push_template
+  script:
+    - echo "Dependencies installed and cached"
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+# Quality stage
+lint:
+  stage: quality
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm run lint
+    - npm run lint -- --format=junit --output-file=reports/eslint-report.xml
+  artifacts:
+    reports:
+      junit: reports/eslint-report.xml
+    paths:
+      - reports/
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+format_check:
+  stage: quality
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm run format:check
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+type_check:
+  stage: quality
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm run type-check
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Security stage
+security_audit:
+  stage: security
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm audit --audit-level=moderate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+sonarcloud_scan:
+  stage: security
+  image: sonarsource/sonar-scanner-cli:latest
+  needs: ["unit_tests"]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - sonar-scanner
+      -Dsonar.projectKey=$SONAR_PROJECT_KEY
+      -Dsonar.organization=$SONAR_ORGANIZATION
+      -Dsonar.sources=src
+      -Dsonar.tests=src
+      -Dsonar.test.inclusions=**/*.test.ts,**/*.test.tsx
+      -Dsonar.typescript.lcov.reportPaths=coverage/lcov.info
+      -Dsonar.testExecutionReportPaths=reports/junit.xml
+  only:
+    - main
+    - develop
+    - merge_requests
+
+# Build stage
+.build_template: &build_template
+  stage: build
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit
+    - cp .env.$ENVIRONMENT .env.local
+  script:
+    - npm run build:$ENVIRONMENT
+    - |
+      cat > dist/build-info.json << EOF
+      {
+        "buildNumber": "$CI_PIPELINE_ID",
+        "gitCommit": "$CI_COMMIT_SHA",
+        "gitCommitShort": "${CI_COMMIT_SHORT_SHA}",
+        "buildTag": "$CI_PIPELINE_ID-$CI_COMMIT_SHORT_SHA",
+        "environment": "$ENVIRONMENT",
+        "buildTime": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+        "nodeVersion": "$NODE_VERSION",
+        "ref": "$CI_COMMIT_REF_NAME",
+        "pipeline": "$CI_PIPELINE_URL"
+      }
+      EOF
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+build_development:
+  <<: *build_template
+  variables:
+    ENVIRONMENT: development
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+build_staging:
+  <<: *build_template
+  variables:
+    ENVIRONMENT: staging
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+build_production:
+  <<: *build_template
+  variables:
+    ENVIRONMENT: production
+  rules:
+    - if: $CI_COMMIT_TAG
+  when: manual
+
+# Test stage
+unit_tests:
+  stage: test
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm run test:coverage -- --reporter=junit --outputFile=reports/junit.xml
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    reports:
+      junit: reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    paths:
+      - coverage/
+      - reports/
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+integration_tests:
+  stage: test
+  <<: *node_template
+  <<: *cache_template
+  needs: ["install_dependencies"]
+  script:
+    - npm run test:integration
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# Package stage
+.docker_template: &docker_template
+  stage: package
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+  script:
+    - |
+      docker build \
+        --build-arg ENVIRONMENT=$ENVIRONMENT \
+        --tag $IMAGE_NAME:$CI_COMMIT_SHORT_SHA \
+        --tag $IMAGE_NAME:$ENVIRONMENT \
+        .
+    - docker push $IMAGE_NAME:$CI_COMMIT_SHORT_SHA
+    - docker push $IMAGE_NAME:$ENVIRONMENT
+    - |
+      if [ "$ENVIRONMENT" = "production" ]; then
+        docker tag $IMAGE_NAME:$CI_COMMIT_SHORT_SHA $IMAGE_NAME:latest
+        docker push $IMAGE_NAME:latest
+      fi
+
+docker_staging:
+  <<: *docker_template
+  variables:
+    ENVIRONMENT: staging
+  needs: ["build_staging", "unit_tests"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+docker_production:
+  <<: *docker_template
+  variables:
+    ENVIRONMENT: production
+  needs: ["build_production", "unit_tests"]
+  rules:
+    - if: $CI_COMMIT_TAG
+  when: manual
+
+# Deploy stage
+.deploy_template: &deploy_template
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "Deploying to $ENVIRONMENT environment..."
+    - echo "Image: $IMAGE_NAME:$CI_COMMIT_SHORT_SHA"
+    # Add your deployment commands here
+    # kubectl apply -f k8s/$ENVIRONMENT/
+    # helm upgrade --install myapp ./helm-chart --namespace $ENVIRONMENT
+    - |
+      # Health check after deployment
+      sleep 30
+      curl -f $HEALTH_CHECK_URL || exit 1
+  after_script:
+    - |
+      # Send notification
+      if [ "$CI_JOB_STATUS" = "success" ]; then
+        curl -X POST -H 'Content-type: application/json' \
+          --data "{\"text\":\"✅ $ENVIRONMENT deployment successful! Pipeline: $CI_PIPELINE_URL\"}" \
+          $SLACK_WEBHOOK_URL
+      else
+        curl -X POST -H 'Content-type: application/json' \
+          --data "{\"text\":\"❌ $ENVIRONMENT deployment failed! Pipeline: $CI_PIPELINE_URL\"}" \
+          $SLACK_WEBHOOK_URL
+      fi
+
+deploy_staging:
+  <<: *deploy_template
+  variables:
+    ENVIRONMENT: staging
+    HEALTH_CHECK_URL: https://staging.yourapp.com/health
+  environment:
+    name: staging
+    url: https://staging.yourapp.com
+  needs: ["docker_staging"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy_production:
+  <<: *deploy_template
+  variables:
+    ENVIRONMENT: production
+    HEALTH_CHECK_URL: https://yourapp.com/health
+  environment:
+    name: production
+    url: https://yourapp.com
+  needs: ["docker_production"]
+  rules:
+    - if: $CI_COMMIT_TAG
+  when: manual
+
+# Cleanup job
+cleanup:
+  stage: .post
+  image: alpine:latest
+  script:
+    - echo "Pipeline completed"
+  when: always
