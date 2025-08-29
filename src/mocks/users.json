@@ -1,0 +1,218 @@
+[
+    {
+      "id": "1",
+      "name": "John Doe",
+      "email": "john.doe@example.com",
+      "phoneNumber": "+1234567890",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "2",
+      "name": "Jane Smith",
+      "email": "jane.smith@example.com",
+      "phoneNumber": "+0987654321",
+      "roleType": "claim manager",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "3",
+      "name": "Michael Johnson",
+      "email": "michael.j@example.com",
+      "phoneNumber": "+1555123456",
+      "roleType": "admin",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "4",
+      "name": "Sarah Wilson",
+      "email": "sarah.wilson@example.com",
+      "phoneNumber": "+1555987654",
+      "roleType": "claim handler",
+      "isActive": false,
+      "isDeleted": false
+    },
+    {
+      "id": "5",
+      "name": "Robert Brown",
+      "email": "robert.b@example.com",
+      "phoneNumber": "+1555678901",
+      "roleType": "claim manager",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "6",
+      "name": "Emily Davis",
+      "email": "emily.davis@example.com",
+      "phoneNumber": "+1555234567",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": true
+    },
+    {
+      "id": "7",
+      "name": "David Miller",
+      "email": "david.m@example.com",
+      "phoneNumber": "+1555876543",
+      "roleType": "admin",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "8",
+      "name": "Lisa Anderson",
+      "email": "lisa.a@example.com",
+      "phoneNumber": "+1555345678",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "9",
+      "name": "James Taylor",
+      "email": "james.t@example.com",
+      "phoneNumber": "+1555765432",
+      "roleType": "claim manager",
+      "isActive": false,
+      "isDeleted": false
+    },
+    {
+      "id": "10",
+      "name": "Jennifer Martinez",
+      "email": "jennifer.m@example.com",
+      "phoneNumber": "+1555456789",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "11",
+      "name": "Christopher Lee",
+      "email": "chris.lee@example.com",
+      "phoneNumber": "+1555654321",
+      "roleType": "admin",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "12",
+      "name": "Amanda White",
+      "email": "amanda.w@example.com",
+      "phoneNumber": "+1555567890",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": true
+    },
+    {
+      "id": "13",
+      "name": "Matthew Harris",
+      "email": "matthew.h@example.com",
+      "phoneNumber": "+1555432109",
+      "roleType": "claim manager",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "14",
+      "name": "Jessica Clark",
+      "email": "jessica.c@example.com",
+      "phoneNumber": "+1555321098",
+      "roleType": "claim handler",
+      "isActive": false,
+      "isDeleted": false
+    },
+    {
+      "id": "15",
+      "name": "Daniel Lewis",
+      "email": "daniel.l@example.com",
+      "phoneNumber": "+1555210987",
+      "roleType": "admin",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "16",
+      "name": "Michelle Walker",
+      "email": "michelle.w@example.com",
+      "phoneNumber": "+1555109876",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "17",
+      "name": "Andrew Hall",
+      "email": "andrew.h@example.com",
+      "phoneNumber": "+1555098765",
+      "roleType": "claim manager",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "18",
+      "name": "Elizabeth Young",
+      "email": "elizabeth.y@example.com",
+      "phoneNumber": "+1555987654",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": true
+    },
+    {
+      "id": "19",
+      "name": "Joshua King",
+      "email": "joshua.k@example.com",
+      "phoneNumber": "+1555876543",
+      "roleType": "admin",
+      "isActive": false,
+      "isDeleted": false
+    },
+    {
+      "id": "20",
+      "name": "Stephanie Scott",
+      "email": "stephanie.s@example.com",
+      "phoneNumber": "+1555765432",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "21",
+      "name": "Kevin Green",
+      "email": "kevin.g@example.com",
+      "phoneNumber": "+1555654321",
+      "roleType": "claim manager",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "22",
+      "name": "Nicole Adams",
+      "email": "nicole.a@example.com",
+      "phoneNumber": "+1555543210",
+      "roleType": "claim handler",
+      "isActive": true,
+      "isDeleted": false
+    },
+    {
+      "id": "23",
+      "name": "Brian Baker",
+      "email": "brian.b@example.com",
+      "phoneNumber": "+1555432109",
+      "roleType": "admin",
+      "isActive": true,
+      "isDeleted": true
+    },
+    {
+      "id": "24",
+      "name": "Rebecca Nelson",
+      "email": "rebecca.n@example.com",
+      "phoneNumber": "+1555321098",
+      "roleType": "claim handler",
+      "isActive": false,
+      "isDeleted": false
+    }
+  ]

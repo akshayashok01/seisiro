@@ -1,197 +1,71 @@
-import { useState, useEffect } from 'react'
-import { UserService } from '@/application/services/UserService'
-import { UserResponseDTO } from '@/application/dto/UserDTO'
-import { UserCard } from '../components/UserCard'
-import { UserForm } from '../components/forms/UserForm'
-import { useUserActions, useOptimisticUsers } from '../hooks/useUserActions'
+import { useState, useEffect } from "react";
+import SearchBar from "../components/users/SearchBar";
+import SortDropdown from "../components/users/SortDropdown";
+import FilterDropdown from "../components/users/FilterDropdown";
+import AddButton from "../components/users/AddButton";
+import UsersGrid from "../components/users/UsersGrid";
+import Pagination from "../components/users/Pagination";
+import { useUsers } from "../hooks/useUsers";
+import { SortBy } from "../../infrastructure/api/fetchUser";
 
-/**
- * Users Page Component
- *
- * React 18 compatible implementation with async data loading.
- */
+export default function UsersPage() {
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
 
-interface UsersPageProps {
-  userService: UserService
-}
+  const [query, setQuery] = useState("");
+  const [filterRole, setFilterRole] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortBy>(SortBy.LAST_MODIFIED);
 
-export function UsersPage({ userService }: UsersPageProps) {
-  const [initialUsers, setInitialUsers] = useState<UserResponseDTO[]>([])
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true)
+  const { users, meta} = useUsers(page, pageSize, query, filterRole, sort);
 
-  const [showCreateForm, setShowCreateForm] = useState(false)
-  const [editingUser, setEditingUser] = useState<UserResponseDTO | null>(null)
+  // Reset to first page if query/filter/sort changes
+  useEffect(() => setPage(1), [query, filterRole, sort]);
 
-  // Load initial users
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        setIsLoadingUsers(true)
-        const response = await userService.getUsers()
-        setInitialUsers(response.users)
-      } catch (error) {
-        console.error('Failed to load users:', error)
-      } finally {
-        setIsLoadingUsers(false)
-      }
-    }
+  const totalPages = meta?.totalPages ?? 1;
 
-    loadUsers()
-  }, [userService])
+  const handleEdit = (id: string) => console.log("edit", id);
+  const handleDelete = (id: string) => console.log("delete", id);
+  const handleAdd = () => console.log("open add user form");
 
-  // Use optimistic updates
-  const {
-    users,
-    addOptimisticUser,
-    updateOptimisticUser,
-    deleteOptimisticUser,
-  } = useOptimisticUsers(initialUsers)
-
-  // Use user actions
-  const {
-    createUser,
-    createUserState,
-    isCreatingUser,
-    updateUser,
-    updateUserState,
-    isUpdatingUser,
-    deleteUser,
-    deleteUserState,
-  } = useUserActions(userService)
-
-  // Handle successful user creation
-  useEffect(() => {
-    if (createUserState.success && createUserState.user) {
-      addOptimisticUser(createUserState.user)
-      setShowCreateForm(false)
-    }
-  }, [createUserState.success, createUserState.user, addOptimisticUser])
-
-  // Handle successful user update
-  useEffect(() => {
-    if (updateUserState.success && updateUserState.user) {
-      updateOptimisticUser(updateUserState.user)
-      setEditingUser(null)
-    }
-  }, [updateUserState.success, updateUserState.user, updateOptimisticUser])
-
-  const handleCreateUser = async (formData: FormData) => {
-    try {
-      await createUser(formData)
-    } catch (error) {
-      // Error is handled in the hook
-    }
-  }
-
-  const handleUpdateUser = async (formData: FormData) => {
-    if (editingUser) {
-      try {
-        await updateUser(editingUser.id, formData)
-      } catch (error) {
-        // Error is handled in the hook
-      }
-    }
-  }
-
-  const handleDeleteUser = async (userId: string) => {
-    try {
-      deleteOptimisticUser(userId)
-      await deleteUser(userId)
-    } catch (error) {
-      // Revert optimistic update on error
-      const response = await userService.getUsers()
-      setInitialUsers(response.users)
-    }
-  }
-
-  const handleEditUser = (user: UserResponseDTO) => {
-    setEditingUser(user)
-    setShowCreateForm(false)
-  }
-
-  if (isLoadingUsers) {
-    return <div className="loading">Loading users...</div>
-  }
-  
   return (
-    <div className="users-page">
-      <header className="page-header">
-        <h1>Users Management</h1>
-        <button 
-          onClick={() => setShowCreateForm(!showCreateForm)}
-          className="btn btn-primary"
-        >
-          {showCreateForm ? 'Cancel' : 'Add User'}
-        </button>
-      </header>
-      
-      {/* Error Messages */}
-      {createUserState.error && (
-        <div className="error-message">
-          Create Error: {createUserState.error}
+    <div className="p-4">
+      {/* Controls */}
+      <div className="row g-3 align-items-center mb-4">
+        <div className="ms-4 col-12 col-md-6 col-lg-3">
+          <SearchBar value={query} onChange={setQuery} />
         </div>
-      )}
-      
-      {updateUserState.error && (
-        <div className="error-message">
-          Update Error: {updateUserState.error}
+        <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center">
+          <label className="ms-3 fw-semibold col-lg-3">Sort by:</label>
+          <SortDropdown value={sort} onChange={setSort} />
         </div>
-      )}
-      
-      {deleteUserState.error && (
-        <div className="error-message">
-          Delete Error: {deleteUserState.error}
-        </div>
-      )}
-      
-      {/* Create User Form */}
-      {showCreateForm && (
-        <div className="form-section">
-          <h2>Create New User</h2>
-          <UserForm
-            onSubmit={handleCreateUser}
-            mode="create"
-            isLoading={isCreatingUser}
-          />
-        </div>
-      )}
 
-      {/* Edit User Form */}
-      {editingUser && (
-        <div className="form-section">
-          <h2>Edit User</h2>
-          <UserForm
-            onSubmit={handleUpdateUser}
-            user={editingUser}
-            mode="edit"
-            isLoading={isUpdatingUser}
-          />
-          <button
-            onClick={() => setEditingUser(null)}
-            className="btn btn-secondary"
-          >
-            Cancel
-          </button>
+        <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center">
+            <label className="ms-3 fw-semibold col-lg-3">Filter by:</label>
+            <FilterDropdown value={filterRole} onChange={setFilterRole} />
         </div>
-      )}
-      
-      {/* Users List */}
-      <div className="users-grid">
-        {users.map((user) => (
-          <UserCard
-            key={user.id}
-            user={user}
-            onEdit={handleEditUser}
-            onDelete={handleDeleteUser}
-          />
-        ))}
+
+        <div className="col-12 col-md-6 col-lg-2 text-end">
+          <AddButton onAdd={handleAdd} />
+        </div>
       </div>
-      
-      {users.length === 0 && (
-        <div className="empty-state">
-          <p>No users found. Create your first user!</p>
-        </div>
-      )}
+
+      {/* Users Grid */}
+      <UsersGrid
+        users={users}
+        page={page}
+        pageSize={pageSize}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
+
+      {/* Pagination */}
+      <div className="mt-4">
+        <Pagination
+          totalPages={totalPages}
+          currentPage={page}
+          onPageChange={(p) => setPage(Math.max(1, Math.min(totalPages, p)))}
+        />
+      </div>
     </div>
-  )
+  );
 }
