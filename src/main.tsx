@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './ui/styles/index.css'
 import 'bootstrap/dist/css/bootstrap.min.css';
+// import { DependencyProvider, dependencies } from './infrastructure/injection.tsx';
 
 
 // Create a client
@@ -21,7 +22,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        {/* <DependencyProvider dependencies={dependencies}> */}
+          <App />
+        {/* </DependencyProvider> */}
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>,

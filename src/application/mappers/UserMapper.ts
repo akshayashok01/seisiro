@@ -1,16 +1,17 @@
 import { User } from '@/domain/entities/User'
 import { Email } from '@/domain/value-objects/Email'
 import { UserId } from '@/domain/value-objects/UserId'
-import { 
-  CreateUserDTO, 
-  UpdateUserDTO, 
+import {
+  CreateUserDTO,
+  UpdateUserDTO,
   UserResponseDTO,
-  UserListResponseDTO, 
+  UserListResponseDTO,
 } from '../dto/UserDTO'
+// import { UserResponse } from '../dto/userResponse'
 
 /**
  * User Mapper
- * 
+ *
  * Maps between domain entities and DTOs.
  * Handles the conversion between different representations.
  */
@@ -28,7 +29,7 @@ export class UserMapper {
       updatedAt: user.updatedAt.toISOString(),
     }
   }
-  
+
   /**
    * Map array of User entities to UserListResponseDTO
    */
@@ -48,7 +49,7 @@ export class UserMapper {
       },
     }
   }
-  
+
   /**
    * Map CreateUserDTO to User entity
    */
@@ -59,7 +60,7 @@ export class UserMapper {
       dto.name,
     )
   }
-  
+
   /**
    * Apply UpdateUserDTO to existing User entity
    */
@@ -67,7 +68,7 @@ export class UserMapper {
     if (dto.name !== undefined) {
       user.updateName(dto.name)
     }
-    
+
     if (dto.email !== undefined) {
       user.updateEmail(Email.create(dto.email))
     }

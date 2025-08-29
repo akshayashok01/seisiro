@@ -1,6 +1,6 @@
+// src/infrastructure/api/fetchUsers.ts
 import { UserResponse } from "../../application/dto/userResponse";
 import { User } from "../../shared/types/user";
-// import users json
 import allUsers from "../../mocks/users.json";
 
 export enum SortBy {
@@ -17,19 +17,19 @@ export async function fetchUsers(
 ): Promise<UserResponse> {
   let processedUsers: User[] = allUsers;
 
-  // Apply search query
+  // Search
   if (query) {
     processedUsers = processedUsers.filter((u) =>
       u.name.toLowerCase().includes(query.toLowerCase())
     );
   }
 
-  // Apply role filter
+  // Role filter
   if (filterRole) {
     processedUsers = processedUsers.filter((u) => u.roleType === filterRole);
   }
 
-  // Apply sorting
+  // Sorting
   if (sort === SortBy.LAST_MODIFIED) {
     processedUsers = [...processedUsers].sort(
       (a, b) =>
@@ -46,7 +46,6 @@ export async function fetchUsers(
 
   const totalRecords = processedUsers.length;
   const totalPages = Math.ceil(totalRecords / pageSize);
-
   const start = (page - 1) * pageSize;
   const end = Math.min(start + pageSize, totalRecords);
 
